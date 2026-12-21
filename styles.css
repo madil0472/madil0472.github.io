@@ -834,3 +834,10 @@ html.reduce .rv { opacity: 1; transform: none }
 .collab .feature { margin-top: 32px }
 .exp-li { display: inline-block; margin: 4px 0 28px }
 .socials { flex-wrap: wrap; justify-content: center }
+
+/* Road keeps its proportions in any window shape (tall half-screen windows used to stretch it) */
+.longway.is-road .lw-map { min-height: 0; height: auto; aspect-ratio: 1200 / 560; max-height: 100%; align-self: center }
+.longway.is-road .lw-stop.up .lw-card { bottom: 92px }
+.longway.is-road .lw-stop.down .lw-card { top: 92px }
+.longway.is-road .lw-stop::after { height: 76px }
+.longway.is-road .lw-map { padding-inline: 0; width: min(100% - var(--gutter) * 2, var(--wrap) + var(--gutter) * 2) }

@@ -399,13 +399,16 @@ document.querySelectorAll('.ba-frame').forEach(f => {
   // place each stop on the road and float its card where there is room
   const place = () => {
     const w = map.clientWidth / 1200, h = map.clientHeight / 560
+    // free room around the map inside the pinned stage, so cards can sit above/below it
+    const mr = map.getBoundingClientRect(), head = sec.querySelector('.lw-head').getBoundingClientRect(), stage = sec.querySelector('.lw-stage').getBoundingClientRect()
+    const roomTop = Math.max(0, mr.top - head.bottom - 8), roomBot = Math.max(0, stage.bottom - mr.bottom - 8)
     stops.forEach(s => {
       const pt = path.getPointAtLength(L * +s.dataset.at), x = pt.x * w, y = pt.y * h
       s.style.left = x + 'px'; s.style.top = y + 'px'
-      const card = s.querySelector('.lw-card'), ch = card.offsetHeight + 84, i = stops.indexOf(s)
+      const card = s.querySelector('.lw-card'), ch = card.offsetHeight + 98, i = stops.indexOf(s)
       let up = i % 2 === 0
-      if (up && y - ch < 0) up = false
-      else if (!up && y + ch > map.clientHeight) up = true
+      if (up && y - ch < -roomTop) up = false
+      else if (!up && y + ch > map.clientHeight + roomBot) up = true
       s.classList.toggle('up', up); s.classList.toggle('down', !up)
       const cw = card.offsetWidth, half = cw / 2, pad = 8
       const shift = Math.min(0, map.clientWidth - pad - (x + half)) + Math.max(0, pad - (x - half))
