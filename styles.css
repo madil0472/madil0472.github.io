@@ -168,22 +168,20 @@ main, .footer, .nav { position: relative; z-index: 1 }
 .tee.in li { opacity: 1; transform: none }
 
 /* ---------- Journey ---------- */
+/* Default (phones, reduced motion, no JS): a vertical list of chapter cards.
+   Desktop: JS adds .is-stage, a pinned 3D career stage. One chapter at a time on the left;
+   on the right the dot engine (dots.js) builds that chapter's shape over a dot platform,
+   with the year in extruded type and fact chips floating around it. */
 .journey { position: relative }
 .journey::before { /* veil over the shader so chapter text reads */
   content: ""; position: absolute; inset: 0; z-index: -1;
   background: linear-gradient(180deg, var(--ink) 0%, rgba(6, 8, 15, .5) 12%, rgba(6, 8, 15, .5) 88%, var(--ink) 100%);
 }
-.journey-stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; overflow: hidden; padding-block: 96px 48px }
+.journey-stage { padding-block: var(--section) }
 .journey-head { display: flex; align-items: end; justify-content: space-between; gap: 32px; margin-bottom: clamp(32px, 5vh, 56px) }
-.journey-progress { flex: 0 0 min(320px, 30vw); height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; margin-bottom: 14px }
-.journey-progress span { display: block; height: 100%; width: 100%; background: var(--grad); transform-origin: left; transform: scaleX(var(--p, 0)) }
-.journey-track {
-  display: flex; align-items: flex-start; gap: clamp(24px, 3vw, 48px); width: max-content;
-  padding-inline: max(var(--gutter), calc((100vw - var(--wrap)) / 2));
-  will-change: transform;
-}
+.journey-progress { display: none }
+.journey-track { display: flex; flex-direction: column; gap: clamp(24px, 3vw, 48px); max-width: calc(var(--wrap) + var(--gutter) * 2); margin-inline: auto; padding-inline: var(--gutter) }
 .chapter {
-  flex: 0 0 auto; width: min(460px, 78vw);
   padding: clamp(28px, 3vw, 44px);
   border-radius: 28px;
   background: rgba(11, 17, 32, .72);
@@ -191,7 +189,6 @@ main, .footer, .nav { position: relative; z-index: 1 }
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   display: flex; flex-direction: column; gap: 14px;
 }
-.chapter-wide { width: min(860px, 86vw) }
 .chapter-now { background: rgba(63, 214, 166, .12); box-shadow: inset 0 0 0 1px rgba(63, 214, 166, .45), 0 30px 80px -30px rgba(63, 214, 166, .35) }
 .chapter-now .btn { align-self: flex-start; margin-top: 8px }
 .chapter-year { font: 700 clamp(56px, 6vw, 96px)/.9 var(--display); letter-spacing: -.04em; padding-top: .1em; color: transparent; -webkit-text-stroke: 1.5px rgba(244, 247, 251, .55) }
@@ -211,18 +208,76 @@ main, .footer, .nav { position: relative; z-index: 1 }
 .concepts a:hover img { transform: scale(1.04) }
 .concepts span { display: block; margin-top: 12px; font-size: 14px; line-height: 1.45; color: var(--muted) }
 .concepts b { display: block; color: var(--frost); font: 700 17px/1.2 var(--display); padding-top: .1em; margin-bottom: 2px }
+.stage3d, .stage-scrub { display: none }
 
-/* Mobile / reduced motion: plain vertical list */
-@media (max-width: 899px) {
-  .journey-stage { position: static; height: auto; padding-block: var(--section) }
-  .journey-track { flex-direction: column; width: auto; transform: none !important; padding-inline: var(--gutter) }
-  .chapter, .chapter-wide { width: auto }
-  .journey-progress { display: none }
+/* ---- Desktop: the 3D career stage ---- */
+.journey.is-stage::before { background: linear-gradient(180deg, var(--ink) 0%, rgba(6, 8, 15, .72) 10%, rgba(6, 8, 15, .72) 90%, var(--ink) 100%) }
+.is-stage .journey-stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; padding-block: 92px 28px; overflow: hidden }
+.is-stage .journey-head { margin-bottom: 8px }
+.is-stage .journey-progress { display: block; flex: 0 0 min(320px, 30vw); height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; margin-bottom: 14px }
+.journey-progress span { display: block; height: 100%; width: 100%; background: var(--grad); transform-origin: left; transform: scaleX(var(--p, 0)) }
+.is-stage .journey-body {
+  flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(360px, 5fr) 7fr; gap: clamp(16px, 3vw, 48px); align-items: center;
+  width: 100%; max-width: calc(var(--wrap) + var(--gutter) * 2); margin-inline: auto; padding-inline: var(--gutter)
 }
-html.reduce .journey-stage { position: static; height: auto; padding-block: var(--section) }
-html.reduce .journey-track { flex-direction: column; width: auto; transform: none !important; padding-inline: var(--gutter); max-width: calc(var(--wrap) + var(--gutter) * 2); margin-inline: auto }
-html.reduce .chapter, html.reduce .chapter-wide { width: auto }
-html.reduce .journey-progress { display: none }
+.is-stage .journey-track { display: grid; padding: 0; margin: 0; max-width: none; align-items: center }
+.is-stage .chapter {
+  grid-area: 1 / 1; gap: 12px; max-height: calc(100svh - 230px); overflow: hidden;
+  opacity: 0; visibility: hidden; transform: translate3d(0, 36px, 0) scale(.98);
+  transition: opacity .45s var(--ease), transform .7s var(--ease), visibility 0s .7s;
+}
+.is-stage .chapter.is-current { opacity: 1; visibility: visible; transform: none; transition: opacity .7s var(--ease) .2s, transform .9s var(--ease) .2s, visibility 0s }
+.is-stage .chapter.is-past { transform: translate3d(0, -36px, 0) scale(.98) }
+/* the year moves into the 3D stage; keep it for screen readers */
+.is-stage .chapter-year { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.is-stage .chapter-title { font-size: clamp(28px, 2.6vw, 40px) }
+.is-stage .concepts { gap: 12px }
+.is-stage .concepts span { font-size: 13px; margin-top: 8px }
+.is-stage .concepts span b { font-size: 15px }
+.is-stage .chapter-logo { padding: 16px 20px }
+
+.is-stage .stage3d { display: block; position: relative; height: 100%; min-height: 0 }
+.stage-word {
+  position: absolute; left: 0; right: 0; bottom: 4%; text-align: center; pointer-events: none;
+  font: 700 clamp(96px, 12vw, 190px)/.8 var(--display); letter-spacing: -.02em; color: var(--frost);
+  transform: perspective(900px) rotateX(28deg); transform-origin: 50% 100%;
+}
+.stage-word .ch {
+  display: inline-block; padding-top: .12em;
+  text-shadow: 0 1px 0 #b9c7d6, 0 2px 0 #9fb0c2, 0 3px 0 #8798ab, 0 4px 0 #708296, 0 5px 0 #5b6c80, 0 6px 0 #48586b, 0 7px 0 #374557, 0 8px 0 #283444, 0 9px 0 #1c2533, 0 10px 0 #141b27, 0 24px 32px rgba(0, 0, 0, .65);
+  animation: chDrop .9s var(--ease) both; animation-delay: calc(var(--i) * .06s);
+}
+.stage-word .ch.hot { color: var(--teal) }
+@keyframes chDrop { from { transform: translate3d(0, -50%, 0) rotateX(-80deg); opacity: 0 } to { transform: none; opacity: 1 } }
+
+.stage-chips { position: absolute; inset: 0; pointer-events: none }
+.stage-chip {
+  position: absolute; top: var(--y); white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px 7px 10px; border-radius: 8px;
+  font: 600 12px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--frost);
+  background: rgba(11, 17, 32, .82); box-shadow: inset 0 0 0 1px rgba(63, 214, 166, .4), 0 12px 30px -12px rgba(0, 0, 0, .8);
+  translate: calc(var(--mx, 0) * var(--z) * 1px) calc(var(--my, 0) * var(--z) * 1px);
+  animation: chipIn .8s var(--ease) both, chipBob 5s ease-in-out infinite; animation-delay: calc(.35s + var(--i) * .12s), calc(var(--i) * -1.3s);
+}
+.stage-chip::before { content: ""; width: 7px; height: 7px; background: var(--teal); flex: none }
+.stage-chip:nth-child(2)::before { background: var(--yellow) }
+.stage-chip:nth-child(3)::before { background: var(--blue) }
+@keyframes chipIn { from { opacity: 0; transform: translateY(14px) scale(.9) } }
+@keyframes chipBob { 50% { margin-top: -8px } }
+
+.is-stage .stage-scrub { display: flex; justify-content: space-between; gap: 8px; position: relative; padding-top: 18px; margin-top: 10px; list-style: none }
+.stage-scrub::before { content: ""; position: absolute; left: var(--gutter); right: var(--gutter); top: 0; height: 1px; background: var(--line) }
+.stage-scrub::after { content: ""; position: absolute; left: var(--gutter); top: -1px; height: 3px; width: calc((100% - var(--gutter) * 2) * var(--p, 0)); background: var(--grad); border-radius: 3px }
+.stage-scrub button {
+  all: unset; cursor: pointer; display: grid; gap: 4px; padding: 6px 4px; color: var(--muted); transition: color .3s;
+  font: 600 12px/1.2 var(--body); letter-spacing: .08em; text-transform: uppercase;
+}
+.stage-scrub button b { font: 700 18px/1 var(--display); letter-spacing: 0; padding-top: .1em; color: var(--frost); opacity: .55; transition: opacity .3s, color .3s }
+.stage-scrub button:hover b, .stage-scrub button:focus-visible b { opacity: 1 }
+.stage-scrub button[aria-current="step"] { color: var(--frost) }
+.stage-scrub button[aria-current="step"] b { opacity: 1; color: var(--teal) }
+.stage-scrub button:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; border-radius: 6px }
+@media (max-height: 820px) { .is-stage .concepts span { display: none } .stage-word { font-size: clamp(80px, 10vw, 150px) } }
 
 /* ---------- Builds ---------- */
 .builds { background: var(--ink); padding-block: var(--section) }
@@ -648,7 +703,7 @@ svg use { pointer-events: none }
   .ak-chip { font-size: 12px; padding: 8px 12px 8px 8px }
   .ak-chip-ico { width: 26px; height: 26px }
   .ak-chip-photo, .ak-chip-track { display: none }
-  .ak-chip-approve { left: 2%; top: 80% }
+  .ak-chip-approve { left: 4%; top: 80%; transform: translateZ(40px) }
 }
 @media (max-width: 560px) {
   .facts-grid { grid-template-columns: 1fr }
@@ -841,3 +896,59 @@ html.reduce .rv { opacity: 1; transform: none }
 .longway.is-road .lw-stop.down .lw-card { top: 92px }
 .longway.is-road .lw-stop::after { height: 76px }
 .longway.is-road .lw-map { padding-inline: 0; width: min(100% - var(--gutter) * 2, var(--wrap) + var(--gutter) * 2) }
+
+/* ============================================================
+   3D experimental pass (Dec 2026)
+   ============================================================ */
+/* Dot engine canvas sits right above the shader field, under the content */
+#dots { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none }
+html.no-gl #dots { display: none }
+
+/* Hero: flat graphic shapes beside the dot wave, cropped by the viewport edge */
+.hero { overflow: clip }
+.shapes { position: absolute; inset: 0; pointer-events: none; z-index: 0 }
+.hero-inner { position: relative; z-index: 1 }
+.sh { position: absolute; display: block; translate: calc(var(--mx, 0) * var(--z) * 1px) calc(var(--my, 0) * var(--z) * 1px + var(--sy, 0) * var(--z) * -3px) }
+.sh-ring { --z: 18; width: clamp(220px, 26vw, 420px); aspect-ratio: 1; right: calc(clamp(220px, 26vw, 420px) * -.42); top: 9%; border-radius: 50%; border: clamp(28px, 3.4vw, 56px) solid var(--teal); clip-path: inset(0 50% 0 0) }
+.sh-quarter { --z: 10; width: clamp(100px, 10vw, 170px); aspect-ratio: 1; right: 26%; bottom: -1px; border-radius: 100% 0 0 0; background: var(--yellow) }
+.sh-pix { --z: 30; right: 37%; top: 17%; display: grid; grid-template-columns: repeat(3, clamp(12px, 1.3vw, 20px)); grid-auto-rows: clamp(12px, 1.3vw, 20px) }
+.sh-pix i { background: var(--blue) }
+.sh-pix i:nth-child(1) { grid-area: 1 / 2 } .sh-pix i:nth-child(2) { grid-area: 2 / 1 } .sh-pix i:nth-child(3) { grid-area: 2 / 3 } .sh-pix i:nth-child(4) { grid-area: 3 / 2 } .sh-pix i:nth-child(5) { grid-area: 2 / 2; background: var(--frost) }
+.sh { opacity: 0; animation: shIn 1.2s var(--ease) forwards; animation-delay: 1.1s }
+.sh-quarter { animation-delay: 1.3s } .sh-pix { animation-delay: 1.5s }
+@keyframes shIn { from { opacity: 0; scale: .6 } to { opacity: 1; scale: 1 } }
+.sh-pix { animation: shIn 1.2s var(--ease) 1.5s forwards, pixSpin 9s steps(4) 3s infinite }
+@keyframes pixSpin { to { rotate: 360deg } }
+@media (max-width: 899px) { .sh-quarter, .sh-pix { display: none } .sh-ring { top: 9%; width: 150px; right: -64px; border-width: 22px } }
+@media (max-width: 599px) { .sh-ring { display: none } }
+
+/* Skills band between the T and the journey */
+.band { position: relative; z-index: 2; margin-block: -70px; padding-block: 36px; overflow: clip; pointer-events: none }
+.band-in { background: var(--teal); color: var(--ink); rotate: -2deg; scale: 1.05; box-shadow: 0 20px 60px -20px rgba(63, 214, 166, .45) }
+.band-track { display: flex; align-items: center; gap: clamp(20px, 2.4vw, 40px); width: max-content; padding-block: clamp(12px, 1.4vw, 20px); translate: var(--bx, 0) 0; animation: band 40s linear infinite }
+.band span { font: 700 clamp(34px, 5vw, 76px)/1 var(--display); text-transform: uppercase; letter-spacing: -.01em; padding-top: .12em; white-space: nowrap }
+.band i { width: clamp(12px, 1.2vw, 18px); aspect-ratio: 1; background: var(--ink); flex: none }
+.band i:nth-of-type(3n+2) { background: var(--frost) }
+@keyframes band { to { transform: translateX(-50%) } }
+
+/* Process: a signal line draws across the steps as you scroll */
+.steps { position: relative }
+.steps::before { content: ""; position: absolute; left: 0; top: -2px; height: 3px; width: calc(var(--lp, 0) * 100%); background: linear-gradient(90deg, var(--blue), var(--teal-deep)); z-index: 1 }
+.steps::after { content: ""; position: absolute; top: -8px; left: calc(var(--lp, 0) * 100% - 7px); width: 14px; height: 14px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 6px rgba(31, 165, 126, .2); z-index: 1; opacity: calc(var(--lp, 0) * 40) }
+@media (max-width: 899px) { .steps::before, .steps::after { display: none } }
+
+/* Pixel dissolve edges on the light Process section */
+.process { position: relative }
+.pix-edge { position: absolute; left: 0; width: 100%; height: 72px; pointer-events: none; z-index: 1; color: var(--frost) }
+.pix-edge.top { bottom: 100% }
+.pix-edge.bot { top: 100%; transform: scaleY(-1) }
+.pix-edge rect { fill: currentColor }
+
+/* About: the portrait arrives as a halftone of dots, then resolves into the photo */
+.about-photo { isolation: isolate }
+.about-photo canvas { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--frost); transition: opacity .9s var(--ease); pointer-events: none }
+.about-photo.resolved canvas { opacity: 0 }
+.about-photo.resolved:hover canvas { opacity: 1; transition-duration: .4s }
+
+/* Contact: local time next to the location */
+.local-time { margin-left: 10px; padding-left: 12px; border-left: 1px solid var(--line); font-variant-numeric: tabular-nums; color: var(--muted) }

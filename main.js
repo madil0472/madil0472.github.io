@@ -4,6 +4,8 @@
    3. Journey: pinned horizontal scroll on desktop.
    4. Nav, reveals, tilt, magnetic buttons. */
 
+import { startDots } from './dots.js'
+
 const root = document.documentElement
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
 if (reduce) root.classList.add('reduce')
@@ -28,12 +30,13 @@ const field = {
   pal: P.signal.map(c => c.slice()),   // current (eased)
   target: P.signal,
   energy: 1, energyTarget: 1,
+  dim: .55, dimTarget: .55,     // the dot engine leads in the hero, so the field steps back
   active: true
 }
 
 const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'
 const FS = `precision highp float;
-uniform vec2 r; uniform float t, s, e; uniform vec2 m; uniform vec3 c0,c1,c2,c3,c4;
+uniform vec2 r; uniform float t, s, e, dm; uniform vec2 m; uniform vec3 c0,c1,c2,c3,c4;
 vec2 h2(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return -1.+2.*fract(sin(p)*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);
  return mix(mix(dot(h2(i),f),dot(h2(i+vec2(1,0)),f-vec2(1,0)),u.x),mix(dot(h2(i+vec2(0,1)),f-vec2(0,1)),dot(h2(i+vec2(1,1)),f-vec2(1,1)),u.x),u.y);}
@@ -55,7 +58,7 @@ void main(){
  col+=c3*.22*exp(-d*d*8.)*e;
  col*=1.-.4*pow(length(uv-.5)*1.25,2.);
  col+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/128.;
- gl_FragColor=vec4(col,1.);
+ gl_FragColor=vec4(col*dm,1.);
 }`
 
 function startField() {
@@ -70,7 +73,7 @@ function startField() {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
   const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
-  const U = {}; ['r', 't', 's', 'e', 'm', 'c0', 'c1', 'c2', 'c3', 'c4'].forEach(k => (U[k] = gl.getUniformLocation(pr, k)))
+  const U = {}; ['r', 't', 's', 'e', 'dm', 'm', 'c0', 'c1', 'c2', 'c3', 'c4'].forEach(k => (U[k] = gl.getUniformLocation(pr, k)))
 
   const mouse = { x: .7, y: .6, tx: .7, ty: .6 }
   addEventListener('pointermove', e => { mouse.tx = e.clientX / innerWidth; mouse.ty = 1 - e.clientY / innerHeight }, { passive: true })
@@ -93,6 +96,8 @@ function startField() {
     mouse.x += (mouse.tx - mouse.x) * .05; mouse.y += (mouse.ty - mouse.y) * .05
     field.pal = mixPal(field.pal, field.target, reduce ? 1 : .045)
     field.energy = lerp(field.energy, field.energyTarget, .05)
+    field.dim = lerp(field.dim, field.dimTarget, reduce ? 1 : .05)
+    gl.uniform1f(U.dm, field.dim)
     gl.uniform2f(U.r, cv.width, cv.height)
     gl.uniform1f(U.t, reduce ? 30 : (now - t0) / 1000)
     gl.uniform1f(U.s, scrollY / innerHeight)
@@ -116,8 +121,8 @@ function startField() {
     es.forEach(en => {
       if (!en.isIntersecting) return
       const id = en.target.id
-      if (id === 'top') { field.target = P.signal; field.energyTarget = 1 }
-      if (id === 'contact') { field.target = P.ai; field.energyTarget = 1.5 }
+      if (id === 'top') { field.target = P.signal; field.energyTarget = 1; field.dimTarget = .55 }
+      if (id === 'contact') { field.target = P.ai; field.energyTarget = 1.5; field.dimTarget = .7 }
     })
   }, { threshold: .35 })
   document.querySelectorAll('#top, #contact').forEach(el => sectionPal.observe(el))
@@ -164,38 +169,80 @@ function countUp() {
 }
 countUp()
 
-/* ---------- 3. Journey ---------- */
+/* ---------- 3. Journey: the 3D career stage ---------- */
+// Desktop (≥900px, motion allowed): the section is pinned and each slice of scroll is one chapter.
+// The card on the left swaps, the dot engine builds that chapter's shape, the year drops in as
+// extruded type and the chapter's facts float around it as chips. Elsewhere: a plain list.
+const dots = startDots({ field, reduce })
 function journey() {
   const sec = document.querySelector('.journey')
   const stage = sec.querySelector('.journey-stage')
-  const track = sec.querySelector('.journey-track')
   const bar = sec.querySelector('.journey-progress span')
-  const chapters = [...track.children]
-  let pinned = false, dist = 0
+  const chapters = [...sec.querySelectorAll('.chapter')]
+  const word = sec.querySelector('.stage-word'), chips = sec.querySelector('.stage-chips'), scrub = sec.querySelector('.stage-scrub')
+  const n = chapters.length
+  const SLOTS = [['left:6%', '17%', 14], ['right:2%', '2%', 22], ['right:0', '46%', 10], ['left:2%', '50%', 26]]
+  let on = false, cur = -1
+
+  scrub.innerHTML = chapters.map((c, i) => `<li><button type="button" data-i="${i}"><b>${c.querySelector('.chapter-year').textContent}</b>${c.dataset.label}</button></li>`).join('')
+  const buttons = [...scrub.querySelectorAll('button')]
+  buttons.forEach(b => b.addEventListener('click', () => {
+    const i = +b.dataset.i, travel = sec.offsetHeight - innerHeight
+    scrollTo({ top: sec.offsetTop + travel * (i + .5) / n, behavior: reduce ? 'auto' : 'smooth' })
+  }))
+
+  // Year in extruded type: the digits scramble briefly, then settle
+  const showYear = y => {
+    word.innerHTML = [...y].map((ch, i) => `<span class="ch${i === y.length - 1 ? ' hot' : ''}" style="--i:${i}">${ch}</span>`).join('')
+    const spans = [...word.children]; let k = 0
+    const tick = () => {
+      k++
+      spans.forEach((s, i) => { s.textContent = k > 4 + i * 2 ? y[i] : String(Math.floor(Math.random() * 10)) })
+      if (k < 6 + spans.length * 2) setTimeout(tick, 45)
+    }
+    tick()
+  }
+  const showChips = c => {
+    chips.innerHTML = (c.dataset.chips || '').split('|').filter(Boolean).map((t, i) => {
+      const [x, y, z] = SLOTS[i % SLOTS.length]
+      return `<span class="stage-chip" style="${x};--y:${y};--z:${z};--i:${i}">${t}</span>`
+    }).join('')
+  }
+  const go = i => {
+    if (i === cur) return
+    cur = i
+    chapters.forEach((c, k) => { c.classList.toggle('is-current', k === i); c.classList.toggle('is-past', k < i) })
+    buttons.forEach((b, k) => k === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'))
+    showYear(chapters[i].querySelector('.chapter-year').textContent.trim())
+    showChips(chapters[i])
+    if (dots) dots.chapter = i
+  }
 
   const layout = () => {
-    pinned = innerWidth >= 900 && !reduce
-    if (!pinned) { sec.style.height = ''; track.style.transform = ''; return }
-    dist = Math.max(0, track.scrollWidth - innerWidth)
-    sec.style.height = (dist + innerHeight * 1.15) + 'px'
+    on = innerWidth >= 900 && !reduce && !!dots
+    sec.classList.toggle('is-stage', on)
+    if (!on) { sec.style.height = ''; if (dots) dots.chapter = -1; return }
+    sec.style.height = (innerHeight * (1 + n * .8)) + 'px'
     update()
   }
   const update = () => {
     const r = sec.getBoundingClientRect()
     const travel = sec.offsetHeight - innerHeight
-    const p = pinned ? clamp(-r.top / travel) : clamp((innerHeight * .5 - r.top) / r.height)
-    if (pinned) track.style.transform = `translate3d(${-p * dist}px,0,0)`
-    bar.parentElement.style.setProperty('--p', p)
+    const p = on ? clamp(-r.top / travel) : clamp((innerHeight * .5 - r.top) / r.height)
     bar.style.setProperty('--p', p)
-    // Shader palette walks through the chapters while the journey is on screen
+    scrub.style.setProperty('--p', p)
+    const i = Math.min(n - 1, Math.floor(p * n))
+    if (on) go(i)
+    // Shader palette follows the chapter while the journey is on screen
     if (r.top < innerHeight * .6 && r.bottom > innerHeight * .4) {
-      const x = p * (CHAPTERS.length - 1), i = Math.floor(x), f = x - i
-      field.target = f && CHAPTERS[i + 1] ? mixPal(CHAPTERS[i], CHAPTERS[i + 1], f) : CHAPTERS[i]
-      field.energyTarget = 1.15
+      if (on) field.target = CHAPTERS[i]
+      else { const x = p * (CHAPTERS.length - 1), j = Math.floor(x), f = x - j; field.target = f && CHAPTERS[j + 1] ? mixPal(CHAPTERS[j], CHAPTERS[j + 1], f) : CHAPTERS[j] }
+      field.energyTarget = on ? .8 : 1.15
+      field.dimTarget = on ? .6 : 1
     }
-    const cur = Math.round(p * (chapters.length - 1))
-    chapters.forEach((c, i) => c.classList.toggle('is-current', i === cur))
   }
+  // chips drift a little with the cursor
+  sec.addEventListener('pointermove', e => { chips.style.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3)); chips.style.setProperty('--my', (e.clientY / innerHeight - .5).toFixed(3)) })
   addEventListener('scroll', update, { passive: true })
   addEventListener('resize', layout)
   addEventListener('load', layout)
@@ -437,4 +484,93 @@ document.querySelectorAll('.ba-frame').forEach(f => {
   })
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }), { rootMargin: '0px 0px -6% 0px' })
   els.forEach(el => io.observe(el))
+})()
+
+/* ---------- 3D experimental pass: small touches learned from the reference sites ---------- */
+// Hero shapes drift with the cursor and scroll (depth via --z)
+;(() => {
+  const shapes = document.querySelector('.shapes'); if (!shapes || reduce) return
+  addEventListener('pointermove', e => { shapes.style.setProperty('--mx', (e.clientX / innerWidth - .5).toFixed(3)); shapes.style.setProperty('--my', (e.clientY / innerHeight - .5).toFixed(3)) }, { passive: true })
+  addEventListener('scroll', () => shapes.style.setProperty('--sy', Math.min(scrollY / innerHeight, 1.5).toFixed(3)), { passive: true })
+})()
+
+// Process: the signal line follows scroll progress through the section
+;(() => {
+  const steps = document.querySelector('.steps'); if (!steps) return
+  if (reduce) { steps.style.setProperty('--lp', 1); return }
+  const up = () => { const r = steps.getBoundingClientRect(); steps.style.setProperty('--lp', clamp((innerHeight * .9 - r.top) / (innerHeight * .6)).toFixed(3)) }
+  addEventListener('scroll', up, { passive: true }); up()
+})()
+
+// Pixel dissolve edges on the light section: squares thin out away from the edge
+;(() => {
+  const sec = document.querySelector('.process'); if (!sec) return
+  const build = () => {
+    sec.querySelectorAll('.pix-edge').forEach(e => e.remove())
+    const W = sec.clientWidth, c = innerWidth < 700 ? 16 : 24, cols = Math.ceil(W / c), rows = 3
+    const odds = [.12, .4, .78]
+    ;['top', 'bot'].forEach((side, s) => {
+      let rects = ''
+      for (let r = 0; r < rows; r++) for (let x = 0; x < cols; x++) {
+        const h = Math.sin(x * 12.9898 + r * 78.233 + s * 4.1) * 43758.5453
+        if (h - Math.floor(h) < odds[r]) rects += `<rect x="${x * c}" y="${r * c}" width="${c}" height="${c}"/>`
+      }
+      sec.insertAdjacentHTML('beforeend', `<svg class="pix-edge ${side}" aria-hidden="true" viewBox="0 0 ${cols * c} ${rows * c}" preserveAspectRatio="xMinYMax slice" style="height:${rows * c}px">${rects}</svg>`)
+    })
+  }
+  build(); let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(build, 200) })
+})()
+
+// About: halftone portrait that assembles from scattered dots, then resolves into the photo
+;(() => {
+  const fig = document.querySelector('.about-photo'), img = fig?.querySelector('img')
+  if (!fig || reduce) return
+  const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); fig.appendChild(cv)
+  const x = cv.getContext('2d')
+  let dots = [], W = 0, H = 0, start = 0, hover = null, running = false
+  const prep = () => {
+    const r = fig.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2)
+    W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0)
+    const cell = Math.max(6, Math.round(W / 64)), gw = Math.ceil(W / cell), gh = Math.ceil(H / cell)
+    const s = document.createElement('canvas'); s.width = gw; s.height = gh
+    const sx = s.getContext('2d'); sx.drawImage(img, 0, 0, gw, gh)
+    const d = sx.getImageData(0, 0, gw, gh).data
+    dots = []
+    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+      const k = (j * gw + i) * 4, l = (d[k] * .3 + d[k + 1] * .59 + d[k + 2] * .11) / 255
+      if (l > .8) continue
+      const a = Math.random() * 6.283, far = 120 + Math.random() * 260
+      dots.push({ x: (i + .5) * cell, y: (j + .5) * cell, r: cell * .56 * Math.sqrt(1 - l), l, ox: Math.cos(a) * far, oy: Math.sin(a) * far, d: Math.random() * .5 })
+    }
+  }
+  const draw = now => {
+    const t = (now - start) / 1000
+    x.clearRect(0, 0, W, H)
+    for (const p of dots) {
+      let m = clamp((t - p.d) / 1.3); m = 1 - Math.pow(1 - m, 3)
+      let px = p.x + p.ox * (1 - m), py = p.y + p.oy * (1 - m), r = p.r
+      if (hover) { const dx = px - hover.x, dy = py - hover.y, dd = Math.hypot(dx, dy); if (dd < 90) { const f = (1 - dd / 90) ** 2; px += dx / (dd || 1) * f * 18; py += dy / (dd || 1) * f * 18; r *= 1 + f * .6 } }
+      x.fillStyle = p.l < .36 ? '#06080f' : p.l < .6 ? '#1fa57e' : '#9fb0c2'
+      x.globalAlpha = m
+      x.beginPath(); x.arc(px, py, r, 0, 6.283); x.fill()
+    }
+    x.globalAlpha = 1
+    if (t > 2.4 && !fig.classList.contains('resolved')) fig.classList.add('resolved')
+    if (t < 2.4 || hover) requestAnimationFrame(draw); else running = false
+  }
+  const run = () => { if (!running) { running = true; requestAnimationFrame(draw) } }
+  const go = () => { prep(); start = performance.now(); run() }
+  const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); img.complete ? go() : img.addEventListener('load', go, { once: true }) } }, { threshold: .3 })
+  io.observe(fig)
+  fig.addEventListener('pointermove', e => { if (!fig.classList.contains('resolved')) return; const r = fig.getBoundingClientRect(); hover = { x: e.clientX - r.left, y: e.clientY - r.top }; run() })
+  fig.addEventListener('pointerleave', () => { hover = null })
+  addEventListener('resize', () => { if (dots.length) { prep(); run() } })
+})()
+
+// Contact: Adil's local time beside the location
+;(() => {
+  const el = document.querySelector('.local-time'); if (!el) return
+  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })
+  const tick = () => { el.textContent = fmt.format(new Date()) + ' IST'; el.dateTime = new Date().toISOString() }
+  el.hidden = false; tick(); setInterval(tick, 30000)
 })()

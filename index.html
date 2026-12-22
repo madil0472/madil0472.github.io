@@ -29,6 +29,8 @@
       <symbol id="i-film" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m12.296 3.464l3.02 3.956M20.2 6L3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3zM3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm3.18-5.724l3.1 3.899"/></symbol>
       <symbol id="i-code" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m18 16l4-4l-4-4M6 8l-4 4l4 4m8.5-12l-5 16"/></symbol>
       <symbol id="i-sparkles" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594zM20 2v4m2-2h-4"/><circle cx="4" cy="20" r="2"/></g></symbol>
+      <symbol id="i-zap" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></g></symbol>
       <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m21 21l-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
       <symbol id="i-flow" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></g></symbol>
       <symbol id="i-cube" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7l8.7 5l8.7-5M12 22V12"/></g></symbol>
@@ -82,6 +84,7 @@
 
     <!-- 1. Hero -->
     <section class="hero" id="top">
+      <div class="shapes" aria-hidden="true"><span class="sh sh-ring"></span><span class="sh sh-quarter"></span><span class="sh sh-pix"><i></i><i></i><i></i><i></i><i></i></span></div>
       <div class="wrap hero-inner">
         <p class="hero-eyebrow rise" style="--i:0">User Experience Manager · Tamil Nadu, India</p>
         <h1 class="hero-name" aria-label="Adil Mohamed">
@@ -130,6 +133,9 @@
       </div>
     </section>
 
+    <!-- Skills band (decorative; the T above says the same in full) -->
+    <div class="band" aria-hidden="true"><div class="band-in"><div class="band-track"><span>UX and UI</span><i></i><span>Design systems</span><i></i><span>Graphic and brand</span><i></i><span>Video and motion</span><i></i><span>Front end</span><i></i><span>AI building</span><i></i><span>UX and UI</span><i></i><span>Design systems</span><i></i><span>Graphic and brand</span><i></i><span>Video and motion</span><i></i><span>Front end</span><i></i><span>AI building</span><i></i></div></div></div>
+
     <!-- 3. Journey (pinned horizontal on desktop) -->
     <section class="journey" id="journey" aria-labelledby="journey-title">
       <div class="journey-stage">
@@ -138,16 +144,17 @@
           <div class="journey-progress" aria-hidden="true"><span></span></div>
         </div>
 
+        <div class="journey-body">
         <div class="journey-track">
 
-          <article data-tilt class="chapter" data-chapter="0">
+          <article data-tilt class="chapter" data-chapter="0" data-label="Engineer" data-chips="BE, Electrical and Electronics|Francis Xavier Engineering College|2013 – 2017">
             <p class="chapter-year">2013</p>
             <h3 class="chapter-title">The engineer</h3>
             <p class="chapter-role">BE, Electrical and Electronics Engineering<br>Francis Xavier Engineering College, 2013 – 2017</p>
             <p class="chapter-text">An engineering degree first. Design took over before I graduated.</p>
           </article>
 
-          <article data-tilt class="chapter" data-chapter="1">
+          <article data-tilt class="chapter" data-chapter="1" data-label="Art director" data-chips="First design role|First portfolio site|The ADIL logo">
             <p class="chapter-year">2016</p>
             <h3 class="chapter-title">The art director</h3>
             <p class="chapter-role">Art Director, MojoJojo Labs, Tirunelveli<br>2016 – 2017</p>
@@ -157,7 +164,7 @@
             </figure>
           </article>
 
-          <article data-tilt class="chapter chapter-wide" data-chapter="2">
+          <article data-tilt class="chapter chapter-wide" data-chapter="2" data-label="Designer who builds" data-chips="Interfaces and code|Senior UX Designer, 2019|Concept apps">
             <p class="chapter-year">2017</p>
             <h3 class="chapter-title">The designer who builds</h3>
             <p class="chapter-role">UX Designer / Developer, KL Software Technologies<br>Jul 2017 – Dec 2022</p>
@@ -185,7 +192,7 @@
             <p class="chapter-note">Concept projects.</p>
           </article>
 
-          <article data-tilt class="chapter" data-chapter="3">
+          <article data-tilt class="chapter" data-chapter="3" data-label="UX manager" data-chips="Several software products|UX leadership|AI in the workflow">
             <p class="chapter-year">2022</p>
             <h3 class="chapter-title">The UX manager</h3>
             <p class="chapter-role">User Experience Manager, KL Software Technologies<br>Dec 2022 – Present</p>
@@ -195,7 +202,7 @@
             </ul>
           </article>
 
-          <article data-tilt class="chapter chapter-now" data-chapter="4">
+          <article data-tilt class="chapter chapter-now" data-chapter="4" data-label="AI-enabled builder" data-chips="Six personal products|Built with AI|Vanderbilt, 2026">
             <p class="chapter-year">2026</p>
             <h3 class="chapter-title">The AI-enabled builder</h3>
             <p class="chapter-role">Build Anything with AI, Vanderbilt University (Coursera), 2026</p>
@@ -204,6 +211,14 @@
           </article>
 
         </div>
+
+        <div class="stage3d" aria-hidden="true">
+          <div class="stage-chips"></div>
+          <div class="stage-word"></div>
+        </div>
+        </div>
+
+        <ol class="stage-scrub wrap" aria-label="Journey chapters"></ol>
       </div>
     </section>
 
@@ -656,7 +671,7 @@
         <h2 class="contact-title reveal" id="contact-title">Have a project <span class="grad">in mind?</span></h2>
         <p class="lead reveal">Tell me what you're building and where you're stuck. A rough idea is fine.</p>
         <a class="btn btn-primary btn-big magnetic reveal" href="mailto:madil0472@gmail.com">Email me</a>
-        <p class="contact-meta reveal"><a href="mailto:madil0472@gmail.com"><svg aria-hidden="true"><use href="#i-mail"/></svg>madil0472@gmail.com</a><span><svg aria-hidden="true"><use href="#i-pin"/></svg>Tamil Nadu, India</span></p>
+        <p class="contact-meta reveal"><a href="mailto:madil0472@gmail.com"><svg aria-hidden="true"><use href="#i-mail"/></svg>madil0472@gmail.com</a><span><svg aria-hidden="true"><use href="#i-pin"/></svg>Tamil Nadu, India<time class="local-time" hidden></time></span></p>
         <ul class="socials reveal" role="list">
           <li><a href="https://www.behance.net/crzeadil" target="_blank" rel="noopener">Behance</a></li>
           <li><a href="https://dribbble.com/adilmohamed" target="_blank" rel="noopener">Dribbble</a></li>
